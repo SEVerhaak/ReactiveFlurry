@@ -13,7 +13,7 @@ Flurry.Presets = {
             "seraphDistance": 200,
             "backColor": 0,
             "blendMode": 2,
-            "colorMode": 8,
+            "colorMode": 9,
             "fade": 0.1,
             "brightness": 1,
             "colorIncoherence": 0.15,

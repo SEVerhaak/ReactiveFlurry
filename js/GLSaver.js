@@ -16,30 +16,29 @@ Flurry.GLSaver.timeCounter = 0;
 
 Flurry.GLSaver.State = {};
 /** @type {Flurry.Spark[]} */
-Flurry.GLSaver.State.spark     = ArrayOf(Flurry.Spark, 32);
+Flurry.GLSaver.State.spark = ArrayOf(Flurry.Spark, 32);
 /** @type {Flurry.Smoke} */
-Flurry.GLSaver.State.smoke     = new Flurry.Smoke();
+Flurry.GLSaver.State.smoke = new Flurry.Smoke();
 /** @type {Flurry.Star} */
-Flurry.GLSaver.State.star      = new Flurry.Star();
+Flurry.GLSaver.State.star = new Flurry.Star();
 /** @type {number} */
-Flurry.GLSaver.State.time      = 0; // fTime
+Flurry.GLSaver.State.time = 0; // fTime
 /** @type {number} */
-Flurry.GLSaver.State.randSeed  = Math.randFlt(0, 300);
+Flurry.GLSaver.State.randSeed = Math.randFlt(0, 300);
 /** @type {number} */
-Flurry.GLSaver.State.oldTime   = 0; // fOldTime
+Flurry.GLSaver.State.oldTime = 0; // fOldTime
 /** @type {number} */
 Flurry.GLSaver.State.deltaTime = 0; // fDeltaTime
 /** @type {number} */
-Flurry.GLSaver.State.frame     = 0; // dframe
+Flurry.GLSaver.State.frame = 0; // dframe
 /** @type {number} */
-Flurry.GLSaver.State.drag      = 0;
+Flurry.GLSaver.State.drag = 0;
 
 /**
  * @static
  * @function
  */
-Flurry.GLSaver.timeSinceStart = function()
-{
+Flurry.GLSaver.timeSinceStart = function () {
     return (Date.now() - Flurry.GLSaver.timeCounter) / 1000;
 };
 
@@ -47,10 +46,9 @@ Flurry.GLSaver.timeSinceStart = function()
  * @static
  * @function
  */
-Flurry.GLSaver.setup = function()
-{
+Flurry.GLSaver.setup = function () {
     var glSaver = Flurry.GLSaver,
-        state   = glSaver.State;
+        state = glSaver.State;
 
     if (Flurry.GLSaver.timeCounter == 0)
         Flurry.GLSaver.timeCounter = Date.now();
@@ -80,18 +78,83 @@ Flurry.GLSaver.setup = function()
  * @static
  * @function
  */
-Flurry.GLSaver.render = function()
-{
+Flurry.GLSaver.render = function () {
     window.requestAnimationFrame(Flurry.GLSaver.render);
 
-    var state  = Flurry.GLSaver.State,
+    var state = Flurry.GLSaver.State,
         config = Flurry.Config;
 
     state.frame++;
-    state.oldTime   = state.time;
-    state.time      = Flurry.GLSaver.timeSinceStart() + state.randSeed;
+    state.oldTime = state.time;
+    state.time = Flurry.GLSaver.timeSinceStart() + state.randSeed;
     state.deltaTime = state.time - state.oldTime;
-    state.drag      = Math.pow(0.9965, state.deltaTime * 85);
+    state.drag = Math.pow(0.9965, state.deltaTime * 85);
+
+    // --- AUDIO REACTIVE STREAM SIZE ---
+    if (Flurry.Audio && Flurry.Audio.ready && Flurry.Audio.playing) {
+        Flurry.Audio.update();
+
+        // === STREAM SIZE ← BASS (fast) ===
+        const baseSize = 25;
+        const bassAmt = 50;
+
+        const streamTarget = baseSize + Flurry.Audio.bass * bassAmt;
+        config.streamSize += (streamTarget - config.streamSize) * 0.25;
+
+        // === FOCUS ← VOLUME (slow) ===
+        const baseNumStreams = 5;
+        const numStreamsAmount = 25;
+
+        const focusTarget =
+            baseNumStreams + Flurry.Audio.volume * numStreamsAmount;
+        config.numStreams += (focusTarget - config.numStreams) * 0.08;
+
+        // === FIELD SPEED ← HIGH (fast) ===
+        const baseSpeed = 11;
+        const speedAmount = 100;
+
+        const speedTarget = baseSpeed + Flurry.Audio.high * speedAmount;config.streamSpeed += (speedTarget - config.streamSpeed) * 0.08;
+
+        // === BRIGHTNESS ← VOLUME (PRO QUALITY) ===
+        (() => {
+            const MIN_BRIGHTNESS = 0.1;
+            const MAX_BRIGHTNESS = 0.7;
+
+            const GAMMA = 1.6;
+            const BRIGHTEN_SPEED = 0.35;
+            const DIM_SPEED = 0.08;
+
+            const BASS_SPARKLE = 0.15;
+            const TRANSIENT_BOOST = 2.0;
+
+            if (config._brightnessState === undefined) {
+                config._brightnessState = {
+                    value: config.brightness || MIN_BRIGHTNESS,
+                    prevVolume: Flurry.Audio.volume || 0
+                };
+            }
+
+            const state = config._brightnessState;
+            const volume = Flurry.Audio.volume;
+
+            const shapedVolume = Math.pow(volume, GAMMA);
+
+            let target = MIN_BRIGHTNESS + shapedVolume * (MAX_BRIGHTNESS - MIN_BRIGHTNESS);
+
+            target += Flurry.Audio.bass * BASS_SPARKLE;
+
+            const transient = Math.max(0, volume - state.prevVolume);
+            target += transient * TRANSIENT_BOOST;
+            state.prevVolume = volume;
+
+            target = Math.min(Math.max(target, MIN_BRIGHTNESS), MAX_BRIGHTNESS);
+
+            const lerpSpeed = target > state.value ? BRIGHTEN_SPEED : DIM_SPEED;
+
+            state.value += (target - state.value) * lerpSpeed;
+            config.brightness = state.value;
+        })();
+    }
 
     state.star.update();
 

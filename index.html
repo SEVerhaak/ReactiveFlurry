@@ -29,7 +29,37 @@
 </head>
 
 <body>
-    <canvas id="renderer" class="uiVisible"></canvas>
+<input type="file" id="audioUpload" accept="audio/*"/>
+<div
+        style="
+    position: fixed;
+    top: 40px;
+    left: 10px;
+    z-index: 1000;
+    background: rgba(0,0,0,0.4);
+    padding: 6px;
+    border-radius: 4px;
+    color: white;
+    font-family: sans-serif;
+  "
+>
+    <button id="playBtn">▶ Play</button>
+    <button id="pauseBtn">⏸ Pause</button>
+    <button id="stopBtn">⏹ Stop</button>
+    <br/>
+    <label>
+        Volume
+        <input
+                type="range"
+                id="volumeSlider"
+                min="0"
+                max="1"
+                step="0.01"
+                value="0.8"
+        />
+    </label>
+</div>
+<canvas id="renderer" class="uiVisible"></canvas>
 </body>
 
 <shaders>
@@ -121,18 +151,34 @@
     <script src="js/Spark.js"></script>
     <script src="js/Star.js"></script>
     <script src="js/Texture.js"></script>
+    <script src="js/Audio.js"></script>
     <script src="js/GLSaver.js"></script>
 
+    <script>
+        document.getElementById('audioUpload').addEventListener('change', e => {
+            const file = e.target.files[0];
+            if (file) Flurry.Audio.init(file);
+        });
+
+        document.getElementById('playBtn').onclick = () => Flurry.Audio.play();
+        document.getElementById('pauseBtn').onclick = () => Flurry.Audio.pause();
+        document.getElementById('stopBtn').onclick = () => Flurry.Audio.stop();
+
+        document.getElementById('volumeSlider').oninput = e =>
+            Flurry.Audio.setVolume(parseFloat(e.target.value));
+    </script>
+
+
     <script type="application/javascript">
-        try { Flurry.main(); }
-        catch(e)
-        {
+        try {
+            Flurry.main();
+        } catch (e) {
             document.body.innerHTML = "<div class='error'>"
-            + "Flurry crashed; please visit "
-            + "<a href='http://get.webgl.org/'>http://get.webgl.org/</a>"
-            + " for more information. <sup>"
-            + e.name + "::" + e.message
-            + "</sup></div>";
+                + "Flurry crashed; please visit "
+                + "<a href='http://get.webgl.org/'>http://get.webgl.org/</a>"
+                + " for more information. <sup>"
+                + e.name + "::" + e.message
+                + "</sup></div>";
             throw e;
         }
     </script>

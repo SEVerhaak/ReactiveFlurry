@@ -44,3 +44,11 @@ canvas.uiVisible
 .dg.a.has-save ul .folder ul {
     margin-top: 0;
 }
+
+#audioUpload{
+    position: fixed;
+    top: 10px;
+    left: 10px;
+    z-index: 1000;
+    opacity: 0.85
+}
